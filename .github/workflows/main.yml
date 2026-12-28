@@ -1,9 +1,7 @@
-name: Run WEB-PAIR
+name: Run WEB-PAIR with Temp URL
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   run-app:
@@ -23,7 +21,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Start server
+      - name: Start server in background
         env:
           PORT: 3000
-        run: node index.js
+        run: |
+          nohup node index.js > server.log 2>&1 &
+          sleep 5
+
+      - name: Start Cloudflare Quick Tunnel
+        run: |
+          wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O cloudflared
+          chmod +x cloudflared
+          ./cloudflared tunnel --url http://localhost:3000
